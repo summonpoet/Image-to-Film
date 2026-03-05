@@ -1,0 +1,88 @@
+"""Real-ESRGAN super-resolution wrapper."""
+
+import numpy as np
+from PIL import Image
+
+# Lazy-load heavy dependencies to speed up startup
+_upsampler = None
+
+
+def _get_upsampler(scale: int = 4, gpu_id: int | None = None):
+    """Initialize Real-ESRGAN upsampler (singleton, lazy-loaded)."""
+    global _upsampler
+
+    if _upsampler is not None and _upsampler.scale == scale:
+        return _upsampler
+
+    import torch
+    from basicsr.archs.rrdbnet_arch import RRDBNet
+    from realesrgan import RealESRGANer
+
+    # Determine device
+    if gpu_id is not None:
+        device = torch.device(f"cuda:{gpu_id}")
+    elif torch.cuda.is_available():
+        device = torch.device("cuda:0")
+    else:
+        device = torch.device("cpu")
+
+    half = device.type == "cuda"
+
+    if scale == 4:
+        model = RRDBNet(
+            num_in_ch=3,
+            num_out_ch=3,
+            num_feat=64,
+            num_block=23,
+            num_grow_ch=32,
+            scale=4,
+        )
+        model_name = "RealESRGAN_x4plus"
+    elif scale == 2:
+        model = RRDBNet(
+            num_in_ch=3,
+            num_out_ch=3,
+            num_feat=64,
+            num_block=23,
+            num_grow_ch=32,
+            scale=2,
+        )
+        model_name = "RealESRGAN_x2plus"
+    else:
+        raise ValueError(f"Unsupported scale: {scale}. Use 2 or 4.")
+
+    model_url = f"https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/{model_name}.pth"
+
+    _upsampler = RealESRGANer(
+        scale=scale,
+        model_path=model_url,
+        model=model,
+        tile=256,
+        tile_pad=10,
+        pre_pad=0,
+        half=half,
+        device=device,
+    )
+    return _upsampler
+
+
+def upscale(image: Image.Image, scale: int = 4) -> Image.Image:
+    """Upscale a PIL Image using Real-ESRGAN.
+
+    Args:
+        image: Input PIL Image (RGB).
+        scale: Upscale factor (2 or 4).
+
+    Returns:
+        Upscaled PIL Image.
+    """
+    upsampler = _get_upsampler(scale=scale)
+    img_np = np.array(image)
+
+    # Real-ESRGAN expects BGR numpy array
+    img_bgr = img_np[:, :, ::-1]
+    output_bgr, _ = upsampler.enhance(img_bgr, outscale=scale)
+
+    # Convert back to RGB PIL Image
+    output_rgb = output_bgr[:, :, ::-1]
+    return Image.fromarray(output_rgb)
