@@ -1,7 +1,7 @@
 ---
 title: Image-to-Film
 emoji: 🎞️
-colorFrom: amber
+colorFrom: yellow
 colorTo: red
 sdk: gradio
 sdk_version: "4.44.0"
