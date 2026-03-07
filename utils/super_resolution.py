@@ -78,7 +78,7 @@ def _get_upsampler(scale: int = 4, gpu_id: int | None = None):
 
 # Max longest-side pixels for input images. Larger images are downscaled
 # before super-resolution to keep processing time reasonable on T4 GPUs.
-MAX_INPUT_LONG_SIDE = 1500
+MAX_INPUT_LONG_SIDE = 1000
 
 
 def upscale(image: Image.Image, scale: int = 4) -> Image.Image:

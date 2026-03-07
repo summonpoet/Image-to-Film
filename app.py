@@ -73,7 +73,7 @@ def process_single(
         if enable_upscale:
             w, h = image.size
             long_side = max(w, h)
-            if long_side > 1500:
+            if long_side > 1000:
                 msg = f"输入 {w}x{h} 像素较大，将先缩至长边 1500px 再超分"
                 gr.Warning(msg)
                 log_lines.append(msg)
