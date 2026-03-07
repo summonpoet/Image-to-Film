@@ -202,6 +202,7 @@ with gr.Blocks(
                     custom_lut,
                 ],
                 outputs=output_image,
+                api_name=False,
             )
 
         # ---- Batch Processing Tab ----
@@ -277,6 +278,7 @@ with gr.Blocks(
                     batch_custom_lut,
                 ],
                 outputs=batch_output,
+                api_name=False,
             )
 
     gr.Markdown(
