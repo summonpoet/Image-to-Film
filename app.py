@@ -4,6 +4,15 @@ A Gradio web app that enhances low-resolution photos using Real-ESRGAN
 and applies classic film stock LUT simulations.
 """
 
+# ------------------------------------------------------------------
+# Compatibility patch — MUST run before any basicsr / realesrgan import.
+# basicsr uses "from torchvision.transforms.functional_tensor import …"
+# which was removed in torchvision >= 0.18.  We shim it here.
+# ------------------------------------------------------------------
+import sys
+import torchvision.transforms.functional as _TF  # noqa: E402
+sys.modules.setdefault("torchvision.transforms.functional_tensor", _TF)
+
 import tempfile
 import traceback
 from pathlib import Path
