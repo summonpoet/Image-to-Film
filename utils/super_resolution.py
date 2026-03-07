@@ -3,6 +3,13 @@
 import numpy as np
 from PIL import Image
 
+# Patch: basicsr imports torchvision.transforms.functional_tensor which was
+# removed in torchvision >= 0.18. Redirect to functional.
+import torchvision.transforms.functional as _F
+import torchvision.transforms
+if not hasattr(torchvision.transforms, "functional_tensor"):
+    torchvision.transforms.functional_tensor = _F
+
 # Lazy-load heavy dependencies to speed up startup
 _upsampler = None
 
