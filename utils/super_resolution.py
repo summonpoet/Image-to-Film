@@ -4,11 +4,12 @@ import numpy as np
 from PIL import Image
 
 # Patch: basicsr imports torchvision.transforms.functional_tensor which was
-# removed in torchvision >= 0.18. Redirect to functional.
+# removed in torchvision >= 0.18. Register a shim in sys.modules so that
+# "from torchvision.transforms.functional_tensor import ..." works.
+import sys
 import torchvision.transforms.functional as _F
-import torchvision.transforms
-if not hasattr(torchvision.transforms, "functional_tensor"):
-    torchvision.transforms.functional_tensor = _F
+if "torchvision.transforms.functional_tensor" not in sys.modules:
+    sys.modules["torchvision.transforms.functional_tensor"] = _F
 
 # Lazy-load heavy dependencies to speed up startup
 _upsampler = None
