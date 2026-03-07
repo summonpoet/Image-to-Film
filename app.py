@@ -5,6 +5,7 @@ and applies classic film stock LUT simulations.
 """
 
 import tempfile
+import traceback
 from pathlib import Path
 
 import gradio as gr
@@ -46,26 +47,31 @@ def process_single(
     if image is None:
         return None
 
-    # Ensure RGB
-    if image.mode != "RGB":
-        image = image.convert("RGB")
+    try:
+        # Ensure RGB
+        if image.mode != "RGB":
+            image = image.convert("RGB")
 
-    # Step 1: Super-resolution
-    if enable_upscale:
-        gr.Info(f"Upscaling {image.size[0]}x{image.size[1]} by {scale}x...")
-        image = upscale(image, scale=scale)
-        gr.Info(f"Upscaled to {image.size[0]}x{image.size[1]}")
+        # Step 1: Super-resolution
+        if enable_upscale:
+            gr.Info(f"Upscaling {image.size[0]}x{image.size[1]} by {scale}x...")
+            image = upscale(image, scale=scale)
+            gr.Info(f"Upscaled to {image.size[0]}x{image.size[1]}")
 
-    # Step 2: Film simulation via LUT
-    if enable_lut:
-        if custom_lut_file:
-            gr.Info("Applying custom LUT...")
-            image = apply_lut_from_file(image, custom_lut_file, intensity=lut_intensity)
-        elif lut_name and lut_name != "No LUTs available":
-            gr.Info(f"Applying film simulation: {lut_name}...")
-            image = apply_lut(image, lut_name, intensity=lut_intensity)
+        # Step 2: Film simulation via LUT
+        if enable_lut:
+            if custom_lut_file:
+                gr.Info("Applying custom LUT...")
+                image = apply_lut_from_file(image, custom_lut_file, intensity=lut_intensity)
+            elif lut_name and lut_name != "No LUTs available":
+                gr.Info(f"Applying film simulation: {lut_name}...")
+                image = apply_lut(image, lut_name, intensity=lut_intensity)
 
-    return image
+        return image
+    except Exception as e:
+        error_msg = f"{type(e).__name__}: {e}"
+        print(f"Processing error:\n{traceback.format_exc()}")
+        raise gr.Error(f"处理失败: {error_msg}")
 
 
 def process_batch(
