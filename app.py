@@ -42,36 +42,53 @@ def process_single(
     lut_name: str,
     lut_intensity: float,
     custom_lut_file: str | None,
-) -> Image.Image | None:
-    """Process a single image through the pipeline."""
+) -> tuple[Image.Image | None, str]:
+    """Process a single image through the pipeline.
+
+    Returns:
+        Tuple of (output_image, status_log).
+    """
     if image is None:
-        return None
+        return None, ""
+
+    scale = int(scale)  # Radio may return string
 
     try:
         # Ensure RGB
         if image.mode != "RGB":
             image = image.convert("RGB")
 
+        log_lines = []
+
         # Step 1: Super-resolution
         if enable_upscale:
-            gr.Info(f"Upscaling {image.size[0]}x{image.size[1]} by {scale}x...")
+            msg = f"Upscaling {image.size[0]}x{image.size[1]} by {scale}x..."
+            gr.Info(msg)
+            log_lines.append(msg)
             image = upscale(image, scale=scale)
-            gr.Info(f"Upscaled to {image.size[0]}x{image.size[1]}")
+            msg = f"Upscaled to {image.size[0]}x{image.size[1]}"
+            gr.Info(msg)
+            log_lines.append(msg)
 
         # Step 2: Film simulation via LUT
         if enable_lut:
             if custom_lut_file:
                 gr.Info("Applying custom LUT...")
+                log_lines.append(f"Applying custom LUT: {custom_lut_file}")
                 image = apply_lut_from_file(image, custom_lut_file, intensity=lut_intensity)
             elif lut_name and lut_name != "No LUTs available":
                 gr.Info(f"Applying film simulation: {lut_name}...")
+                log_lines.append(f"Applying LUT: {lut_name} (intensity={lut_intensity})")
                 image = apply_lut(image, lut_name, intensity=lut_intensity)
 
-        return image
+        log_lines.append("Done!")
+        return image, "\n".join(log_lines)
     except Exception as e:
-        error_msg = f"{type(e).__name__}: {e}"
-        print(f"Processing error:\n{traceback.format_exc()}")
-        raise gr.Error(f"处理失败: {error_msg}")
+        tb = traceback.format_exc()
+        error_log = f"ERROR: {type(e).__name__}: {e}\n\n{tb}"
+        print(f"Processing error:\n{tb}")
+        gr.Warning(f"处理失败: {type(e).__name__}: {e}")
+        return None, error_log
 
 
 def process_batch(
@@ -195,6 +212,11 @@ with gr.Blocks(
                         type="pil",
                         height=400,
                     )
+                    status_log = gr.Textbox(
+                        label="处理日志",
+                        lines=4,
+                        interactive=False,
+                    )
 
             process_btn.click(
                 fn=process_single,
@@ -207,7 +229,7 @@ with gr.Blocks(
                     lut_intensity,
                     custom_lut,
                 ],
-                outputs=output_image,
+                outputs=[output_image, status_log],
                 api_name=False,
             )
 
