@@ -67,13 +67,18 @@ def _get_upsampler(scale: int = 4, gpu_id: int | None = None):
         scale=scale,
         model_path=model_url,
         model=model,
-        tile=256,
+        tile=512,
         tile_pad=10,
         pre_pad=0,
         half=half,
         device=device,
     )
     return _upsampler
+
+
+# Max longest-side pixels for input images. Larger images are downscaled
+# before super-resolution to keep processing time reasonable on T4 GPUs.
+MAX_INPUT_LONG_SIDE = 1500
 
 
 def upscale(image: Image.Image, scale: int = 4) -> Image.Image:
@@ -86,6 +91,14 @@ def upscale(image: Image.Image, scale: int = 4) -> Image.Image:
     Returns:
         Upscaled PIL Image.
     """
+    w, h = image.size
+    long_side = max(w, h)
+    if long_side > MAX_INPUT_LONG_SIDE:
+        ratio = MAX_INPUT_LONG_SIDE / long_side
+        new_w, new_h = int(w * ratio), int(h * ratio)
+        print(f"Input {w}x{h} exceeds limit, downscaling to {new_w}x{new_h} before SR")
+        image = image.resize((new_w, new_h), Image.LANCZOS)
+
     upsampler = _get_upsampler(scale=scale)
     img_np = np.array(image)
 

@@ -71,6 +71,12 @@ def process_single(
 
         # Step 1: Super-resolution
         if enable_upscale:
+            w, h = image.size
+            long_side = max(w, h)
+            if long_side > 1500:
+                msg = f"输入 {w}x{h} 像素较大，将先缩至长边 1500px 再超分"
+                gr.Warning(msg)
+                log_lines.append(msg)
             msg = f"Upscaling {image.size[0]}x{image.size[1]} by {scale}x..."
             gr.Info(msg)
             log_lines.append(msg)
