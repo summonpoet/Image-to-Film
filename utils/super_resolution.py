@@ -59,7 +59,9 @@ def _get_upsampler(scale: int = 4, gpu_id: int | None = None):
     else:
         raise ValueError(f"Unsupported scale: {scale}. Use 2 or 4.")
 
-    model_url = f"https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/{model_name}.pth"
+    # x4plus was released in v0.1.0, x2plus in v0.2.1
+    release_tag = "v0.1.0" if scale == 4 else "v0.2.1"
+    model_url = f"https://github.com/xinntao/Real-ESRGAN/releases/download/{release_tag}/{model_name}.pth"
 
     _upsampler = RealESRGANer(
         scale=scale,
